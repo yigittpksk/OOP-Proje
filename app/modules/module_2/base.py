@@ -247,6 +247,79 @@ class SaglikOlcumu(ABC):
             raise OlcumDurumHatasi(f"geçersiz ölçüm durumu: {durum}")
         return cls.IZINLI_GECİSLER[durum]
 
-    #
+    # metinler boş olup olmadığını kontrol ediyor
+    @staticmethod
+    def metin_gecerli_mi(metin):
+        return isinstance(metin,str) and bool(metin.strip())
+
+    # değerin bool olmayan int ya da float old doğruar
+    @staticmethod
+    def sayi_dogrula(ham_deger):
+        if isinstance(ham_deger,bool) or not isinstance(ham_deger,(int,float)):
+            raise OlcumDogrulamaHatasi("değer int veya float olmalı")
+        sayisal = float(ham_deger)
+        if not (-1000000 < sayisal < 1000000):
+            raise OlcumDogrulamaHatasi("geçersiz ya da sınır dışı ölçüm ")
+        return sayisal
+
+    # datetime nesnesine çevircez metni
+    @staticmethod
+    def zaman_cozumle(zaman):
+        if type(zaman) == datetime:
+            return zaman 
+         
+        if type(zaman) == str :
+            return datetime.fromisoformat(zaman)
+        raise OlcumDogrulamaHatasi("geçersiz zaman yazımı")
+
+    # duruma geçerli şeyler girilip girilmediğini kontrol ediyor
+    @staticmethod
+    def durum_gecerli_mi(durum):
+        if durum in SaglikOlcumu.GECERLI_DURUMLAR:
+            return True
+        return False
+
+    # sayının alt üst içinde old kontrol ediyor
+    @staticmethod
+    def aralikta_mı(deger,alt,ust):
+        return alt <= deger <=ust
+
+    # 135 dk yı 2 saat 15dk yapıyoruz
+    @staticmethod 
+    def sure_metni(dakika):
+        saat= int(dakika) // 60
+        kalan = int(dakika)% 60
+        return f"{saat} saat {kalan}dk"
+
+    # id geçerliliğini kontrol ediyoryz
+    @ staticmethod 
+    def kimlik_dogrula(kimlik,etiket):
+        if type(kimlik) != str or kimlik.strip()== " ":
+            raise OlcumDogrulamaHatasi("etiket boş olamaz")
+        temiz = kimlik.strip()
+        if len(temiz) < 3 or len(temiz) > 25:
+            raise OlcumDogrulamaHatasi("etiket belli aralıkta değil")
+        return temiz
+
+    # başlangıç durumu doğrulsma
+    @staticmethod 
+    def _baslangic_durumu_dogrula(durum):
+        if not SaglikOlcumu.durum_gecerli_mi(durum):
+            raise OlcumDogrulamaHatasi(f"geçersiz başlangıç durumu ")
+        return durum
+    # özel(dunder) metotlar
+    # ölçüm metni verir
+    def __str__(self):
+        return self.tanit()
+
+    # ölçümleri kayıt zamanına göre kıyaslıyor 
+    def __lt__(self, diger):
+        if not isinstance(diger,SaglikOlcumu):
+            return NotImplemented
+        return self._kayit_zamani < diger._kayit_zamani
+
+     
+
+
 
         
