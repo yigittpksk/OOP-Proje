@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-import math 
+ 
 
 #tüm hataların kalıtıldığı ana sınıf
 class OlcumHatası(Exception):
@@ -50,21 +50,22 @@ class SaglikOlcumu(ABC):
 
         self.deger = deger
         self.kayit_zamani = kayit_zamani
-        self._not_metni= not_metni
+        self.not_metni= not_metni
 
         SaglikOlcumu.olusturulan_sayisi += 1
 
-    # ölçüm id si salt okunur 
+    # ölçüm id si salt okunur sadece property ile okunur
     @property
     def olcum_id(self):
         return self._olcum_id
 
-    # cihaz id si okunur 
+    # cihaz id si okunur sadece property ile okunur
     @property
     def cihaz_id(self):
         return self._cihaz_id
 
     #ölçümün sayısal değeri okunur 
+    @property
     def deger(self):
         return self._deger
 
@@ -95,6 +96,7 @@ class SaglikOlcumu(ABC):
     def durum(self, yeni_durum):
         self.durum_degistir(yeni_durum)
 
+    @property
     def not_metni(self):
         return self._not_metni
 
@@ -143,7 +145,7 @@ class SaglikOlcumu(ABC):
 
     # ölçümün arşiv durumunu kontrol ediyor 
     def arsivlenmis_mi(self):
-        return self._kayit_zamani== "arsivlenmis"
+        return self._durum == "arsivlenmis"
 
     # ölçümün takvim gününü date nesnesine çevirir
     def kayit_gunu(self):
@@ -155,7 +157,7 @@ class SaglikOlcumu(ABC):
             raise OlcumDurumHatasi(f"geçersiz ölçüm durumu: {yeni_durum}")
         if yeni_durum == self._durum:
             return 
-        izinli = self.IZINLI_GECİSLER.get(self._durum())
+        izinli = self.IZINLI_GECİSLER.get(self._durum, ())
         if yeni_durum not in izinli:
             raise OlcumDurumHatasi(f"{self._durum} durumundan {yeni_durum} durumuna geçilemez")
         self._durum = yeni_durum
@@ -163,7 +165,7 @@ class SaglikOlcumu(ABC):
     # ham ölçümü doğrulanmış duruma getirir
     def dogrula(self):
         self.durum_degistir("dogrulanmis")
-        self._red_gerekcesi= "  "
+        self._red_gerekcesi= ""
 
     # ham ölçümü sebebini de söyleyrek reddedilmiş hale getirir
     def reddet(self,gerekce):
@@ -232,7 +234,7 @@ class SaglikOlcumu(ABC):
         if not cls.metin_gecerli_mi(on_ek) or not on_ek.strip().isalnum():
             raise OlcumDogrulamaHatasi("ön ek yalnızca harf ve rakamlardan oluşmalı")
         SaglikOlcumu._id_sayaci += 1 
-        return f"{on_ek.strip().upper()} - {SaglikOlcumu._id_sayaci: 04d}"
+        return f"{on_ek.strip().upper()} - {SaglikOlcumu._id_sayaci:04d}"
 
     #sayaçları test için sıfırlar
     @classmethod
@@ -294,7 +296,7 @@ class SaglikOlcumu(ABC):
     # id geçerliliğini kontrol ediyoryz
     @ staticmethod 
     def kimlik_dogrula(kimlik,etiket):
-        if type(kimlik) != str or kimlik.strip()== " ":
+        if type(kimlik) != str or kimlik.strip()== "":
             raise OlcumDogrulamaHatasi("etiket boş olamaz")
         temiz = kimlik.strip()
         if len(temiz) < 3 or len(temiz) > 25:
