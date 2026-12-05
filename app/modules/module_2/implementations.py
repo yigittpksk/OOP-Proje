@@ -1,4 +1,4 @@
-from .app.modules.module_2.base import OlcumDogrulamaHatasi , SaglikOlcumu
+from app.modules.module_2.base import OlcumDogrulamaHatasi , SaglikOlcumu
 
 # noktalı virgülle ayırıp temel alanları döndürüyoruz
 def _metin_parcala(satir, deger_adi):
@@ -28,7 +28,7 @@ class AdimOlcumu(SaglikOlcumu):
     MIN_ADIM_CM = 30.0
     MAX_ADIM_CM = 130.0
     MAX_TEMPO = 260
-
+  
     def __init__(self, olcum_id ,cihaz_id , deger , kayit_zamani,adim_hedefi=10000,adim_uzunlugu_cm=72.0,tempo=105,durum="ham",not_metni=""):
         super().__init__(olcum_id,cihaz_id,deger,kayit_zamani,durum=durum, not_metni=not_metni)
         self.adim_hedefi = adim_hedefi 
