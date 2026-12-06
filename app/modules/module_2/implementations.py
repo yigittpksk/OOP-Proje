@@ -156,3 +156,184 @@ class AdimOlcumu(SaglikOlcumu):
         )
         olcum._gecmis_durumu_yukle(veri)
         return olcum
+
+class NabizOlcumu(SaglikOlcumu):
+    MIN_NABIZ = 30.0
+    MAX_NABIZ = 220.0
+    MIN_GUVEN = 0.50
+    AKTIVITE_TURLERI = ("dinlenme", "yuruyus", "kosu", "toparlanma", "uyku")
+
+    def __init__(self, olcum_id, cihaz_id, deger, kayit_zamani, dinlenme_nabzi=65, aktivite_turu="dinlenme", guven_skoru=0.95, durum="ham", not_metni=""):
+        super().__init__(olcum_id, cihaz_id, deger, kayit_zamani, durum=durum, not_metni=not_metni)
+        self.dinlenme_nabzi = dinlenme_nabzi
+        self.aktivite_turu = aktivite_turu
+        self.guven_skoru = guven_skoru
+
+    @property
+    def olcum_turu(self):
+        return "nabiz"
+
+    @property
+    def birim(self):
+        return "atım/dk"
+
+    @property
+    def dinlenme_nabzi(self):
+        return self._dinlenme_nabzi
+    @dinlenme_nabzi.setter
+    def dinlenme_nabzi(self, deger):
+        if type(deger) is not int or deger < 35 or deger > 120:
+            raise OlcumDogrulamaHatasi("dinlenme nabzı 35-120 arasında  olmalı")
+        self._dinlenme_nabzi = deger
+
+    @property
+    def aktivite_turu(self):
+        return self._aktivite_turu
+    @aktivite_turu.setter
+    def aktivite_turu(self, yeni_tur):
+        if not self.metin_gecerli_mi(yeni_tur):
+            raise OlcumDogrulamaHatasi("aktivite türü boş olamaz")
+        temiz_tur = yeni_tur.strip().lower()
+        if temiz_tur not in self.AKTIVITE_TURLERI:
+            raise OlcumDogrulamaHatasi("geçersiz aktivite türü")
+        self._aktivite_turu = temiz_tur
+
+    @property
+    def guven_skoru(self):
+        return self._guven_skoru
+    @guven_skoru.setter
+    def guven_skoru(self, yeni_skor):
+        sayisal = self.sayi_dogrula(yeni_skor)
+        if not self.aralikta_mi(sayisal, 0.0, 1.0):
+            raise OlcumDogrulamaHatasi("güven skoru 0.0 - 1.0 arasında olamlı")
+        self._guven_skoru = sayisal
+
+    def kurallara_uygun_mu(self):
+        if not self.aralikta_mi(self.deger, self.MIN_NABIZ, self.MAX_NABIZ):
+            return False, "Nabız değeri aralığın dışında "
+        if self._guven_skoru < self.MIN_GUVEN:
+            return False, "sensörün güvenlik skoru yetersiz"
+        return True, "nabız ölçümü kurallara uygun"
+
+    def degerlendir(self):
+        if self.deger < 60:
+            bolge ="dusuk_dinlenme"
+        elif self.deger< 100:
+            bolge = "dinlenme"
+        elif self.deger <140:
+            bolge ="orta"
+        else:
+            bolge = "yuksek"
+
+        fark= abs(self.deger - self._dinlenme_nabzi)
+        skor =100.0 - (fark * 0.5)
+        if skor < 0.0:
+            skor= 0.0
+        skor = round(skor, 2)
+
+        olagan_disi= False
+        if self._aktivite_turu == "dinlenme" and self.deger > 110:
+            olagan_disi =True
+        if self.deger >=185:
+            olagan_disi = True
+
+        return {
+            "olcum_id": self.olcum_id,
+            "olcum_turu": self.olcum_turu,
+            "skor": skor,
+            "sinif": bolge,
+            "olagan_disi": olagan_disi,
+        }    
+
+class UykuOlcumu(SaglikOlcumu):
+    UYKU_EVRELERI = ("hafif", "derin","rem", "uyanik")
+    MIN_DAKIKA = 1.0
+    MAX_DAKIKA = 1440.0
+
+    def __init__(self, olcum_id,cihaz_id, deger, kayit_zamani,uyku_evresi="derin", uyanma_sayisi=0, verimlilik=88.0, durum="ham", not_metni=""):
+        super().__init__(olcum_id,cihaz_id,deger, kayit_zamani, durum=durum,not_metni=not_metni)
+        self.uyku_evresi = uyku_evresi
+        self.uyanma_sayisi = uyanma_sayisi
+        self.verimlilik = verimlilik
+
+    @property
+    def olcum_turu(self):
+        return "uyku"
+
+    @property
+    def birim(self):
+        return "dk"
+
+    @property
+    def uyku_evresi(self):
+        return self._uyku_evresi
+    @uyku_evresi.setter
+    def uyku_evresi(self, yeni_evre):
+        if not self.metin_gecerli_mi(yeni_evre):
+            raise OlcumDogrulamaHatasi("uyku evresi boş olamaz")
+        temiz_evre = yeni_evre.strip().lower()
+        if temiz_evre not in self.UYKU_EVRELERI:
+            raise OlcumDogrulamaHatasi("geçersiz uyku evresi")
+        self._uyku_evresi = temiz_evre
+
+    @property
+    def uyanma_sayisi(self):
+        return self._uyanma_sayisi
+    @uyanma_sayisi.setter
+    def uyanma_sayisi(self, adet):
+        if type(adet) is not int or adet <0:
+            raise OlcumDogrulamaHatasi("uyanma sayısı pozitif ve int olmalı")
+        self._uyanma_sayisi = adet
+
+    @property
+    def verimlilik(self):
+        return self._verimlilik
+    @verimlilik.setter
+    def verimlilik(self, yuzde):
+        sayisal = self.sayi_dogrula(yuzde)
+        if not self.aralikta_mi(sayisal,0.0,100.0):
+            raise OlcumDogrulamaHatasi("uyku verimliliği 0-100 arasında olmalı")
+        self._verimlilik = sayisal
+
+    def kurallara_uygun_mu(self):
+        if not self.aralikta_mi(self.deger, self.MIN_DAKIKA, self.MAX_DAKIKA):
+            return False, "uyku süresi 1-1440 arasında olmalı"
+        return True, "uyku ölçümü kurallara uygun"
+
+    def degerlendir(self):
+        skor = self._verimlilik - (self._uyanma_sayisi * 5.0)
+        if skor< 0.0:
+            skor = 0.0
+        skor =round(skor, 2)
+
+        if skor >= 80.0:
+            kalite = "iyi"
+        elif skor>= 60.0:
+            kalite = "orta"
+        else:
+            kalite = "dusuk"
+
+        olagan_disi =False
+        if self.deger< 180:
+            olagan_disi = True
+
+        return {
+            "olcum_id": self.olcum_id,
+            "olcum_turu": self.olcum_turu,
+            "skor": skor,
+            "sinif": kalite,
+            "olagan_disi": olagan_disi,
+        }
+
+class YuksekHassasiyetMixin:
+    def kurallara_uygun_mu(self):
+        uygun , mesaj = super().kurallara_uygun_mu()
+        if not uygun:
+            return False, mesaj
+        if self.guven_skoru < 0.80:
+            return False, "güven skoru en az 0.80 olmalı"
+        return True, mesaj
+
+class DetayliNabizOlcumu(YuksekHassasiyetMixin , NabizOlcumu):
+    pass
+    
