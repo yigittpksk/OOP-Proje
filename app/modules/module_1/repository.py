@@ -18,7 +18,7 @@ class CihazDeposu:
 
     #kimligi verilen cihazi dondurur,yoksaq hata firlatir
     def getir(self,cihaz_id):
-        if cihaz_id not in self.cihazlar:
+        if cihaz_id not in self._cihazlar:
             raise CihazKayitHatasi(f"Cihaz bulunamadi: {cihaz_id}")
         return self._cihazlar[cihaz_id]
     
