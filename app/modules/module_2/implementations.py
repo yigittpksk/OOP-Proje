@@ -1,4 +1,7 @@
-from app.modules.module_2.base import OlcumDogrulamaHatasi , SaglikOlcumu
+from datetime import datetime 
+from app.modules.module_2.base import (EslesmemisCihazHatasi, OlcumDogrulamaHatasi,
+    OlcumKayitHatasi, SaglikOlcumu,)
+from app.modules.module_2.repository import OlcumDeposu
 
 # noktalı virgülle ayırıp temel alanları döndürüyoruz
 def _metin_parcala(satir, deger_adi):
@@ -336,4 +339,139 @@ class YuksekHassasiyetMixin:
 
 class DetayliNabizOlcumu(YuksekHassasiyetMixin , NabizOlcumu):
     pass
-    
+
+class OlcumServisi:
+    def __init__(self, depo=None , eslesmis_cihazlar = None):
+        if depo is not None:
+            self._depo = depo
+        else:
+            self._depo = OlcumDeposu()
+        self._eslesmis_cihazlar = eslesmis_cihazlar
+
+    @property
+    def depo(self):
+        return self._depo
+
+    def olcum_kaydet(self, olcum):
+        if not isinstance(olcum, SaglikOlcumu):
+            raise OlcumDogrulamaHatasi("sadece SaglikOlcumu kaydedilebilir")
+        if self._eslesmis_cihazlar is not None:
+            if olcum.cihaz_id not in self._eslesmis_cihazlar:
+                raise EslesmemisCihazHatasi("cihaz eşleşmiş değil")
+        self._depo.ekle(olcum)
+        return olcum
+
+    def olcumu_dogrula_veya_reddet(self, olcum_id):
+        olcum = self._depo.kimlikle_bul(olcum_id)
+        if olcum is None:
+            raise OlcumKayitHatasi("ölçüm bulunamadı")
+        uygun_mu , gerekce = olcum.kurallara_uygun_mu()
+        if uygun_mu:
+            olcum.dogrula()
+        else:
+            olcum.reddet(gerekce)
+        self._depo.guncelle(olcum)
+        return {"olcum_id": olcum.olcum_id , "durum": olcum.durum, "gerekce": gerekce,}
+
+    def toplu_kaydet_ve_dogrula(self, olcumler):
+        dogrulananlar = []
+        reddedilenler = []
+        for olcum in olcumler:
+            self.olcum_kaydet(olcum)
+            sonuc = self.olcumu_dogrula_veya_reddet(olcum.olcum_id)
+            if sonuc["durum"] == "dogrulanmis":
+                dogrulananlar.append(olcum.olcum_id)
+            else:
+                reddedilenler.append(sonuc)
+        return {"dogrulananlar": dogrulananlar , "reddedilenler": reddedilenler,}
+
+    def olcum_arsivle(self, olcum_id):
+        olcum = self._depo.kimlikle_bul(olcum_id)
+        if olcum is None:
+            raise OlcumKayitHatasi("ölçüm bulunamadı")
+        olcum.arsivle()
+        self._depo.guncelle(olcum)
+        return olcum
+
+    def eski_olcumleri_arsivle(self, kesim_zamani):
+        if not isinstance(kesim_zamani , datetime):
+            raise OlcumDogrulamaHatasi("kesim zamanı datetime olmalı")
+        arsivlenenler = []
+        tum_kayitlar = self._depo.tumunu_getir()
+        for olcum in tum_kayitlar:
+            if olcum.durum == "dogrulanmis" or olcum.durum == "reddedilmis":
+                if olcum.kayit_zamani < kesim_zamani:
+                    olcum.arsivle()
+                    self._depo.guncelle(olcum)
+                    arsivlenenler.append(olcum.olcum_id)
+        return arsivlenenler
+
+    def gunluk_ozet(self, cihaz_id, hedef_tarih):
+        kayitlar = self._depo.cihaz_ve_gune_gore_filtrele(cihaz_id, hedef_tarih)
+        skorlar = []
+        satirlar = []
+        for olcum in kayitlar:
+            if olcum.dogrulanmis_mi():
+                sonuc = olcum.degerlendir()
+                skorlar.append(sonuc["skor"])
+                satirlar.append(olcum.tanit())
+
+        if len(skorlar) > 0:
+            genel_skor = self.ortalama_hesapla(skorlar)
+        else:
+            genel_skor = 0.0
+        return {
+            "tarih": str(hedef_tarih),
+            "dogrulanan_sayisi": len(satirlar),
+            "genel_skor": genel_skor,
+            "satirlar": satirlar,
+        }
+    def olagan_disi_olcumler(self , cihaz_id):
+        uyarilar = []
+        kayitlar = self._depo.cihaza_gore_filtrele(cihaz_id)
+        for olcum in kayitlar:
+            if olcum.dogrulanmis_mi():
+                sonuc = olcum.degerlendir()
+                if sonuc["olagan_disi"]:
+                    uyarilar.append({
+                        "olcum_id": olcum.olcum_id,
+                        "deger": olcum.deger,
+                        "birim": olcum.birim,
+                        "sinif": sonuc["sinif"],
+                    })
+        return uyarilar
+
+    def haftalik_ortalama(self , cihaz_id , olcum_turu, bitis_tarihi):
+        kayitlar = self._depo.cihaza_gore_filtrele(cihaz_id)
+        degerler = []
+        for olcum in kayitlar:
+            gun_farki = (bitis_tarihi - olcum.kayit_gunu()).days 
+            if gun_farki >= 0 and gun_farki< 7:
+                if olcum.olcum_turu == olcum_turu and olcum.dogrulanmis_mi():
+                    degerler.append(olcum.deger)
+
+        if len(degerler) > 0:
+            ortalama = self.ortalama_hesapla(degerler)
+        else:
+            ortalama = 0.0
+        return {"baslangic": "son 7 gun", "bitis": str(bitis_tarihi), "ortalama": ortalama,}
+
+    def tarih_araligi_listele(self , baslangic , bitis):
+        return self._depo.tarih_araligina_gore_filtrele(baslangic , bitis)
+
+    def durum_dagilimi(self, cihaz_id):
+        kayitlar = self._depo.cihaza_gore_filtrele(cihaz_id)
+        dagilim = {"ham": 0 , "dogrulanmis": 0 , "reddedilmis": 0 , "arsivlenmis": 0 }
+        for olcum in kayitlar:
+            dagilim[olcum.durum] += 1
+        return dagilim
+
+    @staticmethod
+    def ortalama_hesapla(degerler):
+        if len(degerler) == 0:
+            raise OlcumDogrulamaHatasi("liste boş olamaz")
+        toplam = 0.0
+        for sayi in degerler:
+            toplam += sayi
+        sonuc = toplam / len(degerler)
+        return round(sonuc , 2 )
