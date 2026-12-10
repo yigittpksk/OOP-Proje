@@ -18,6 +18,9 @@ class OlcumDurumHatasi(OlcumHatası):
 class OlcumKayitHatasi(OlcumHatası):
     pass        
 
+class EslesmemisCihazHatasi(OlcumHatası):
+    pass 
+
 #tüm giyilebilir sağlık ölçümlerinin ortak temel soyut sınıfı
 class SaglikOlcumu(ABC):
     GECERLI_DURUMLAR =("ham", "dogrulanmis","reddedilmis","arsivlenmis")
@@ -283,7 +286,7 @@ class SaglikOlcumu(ABC):
 
     # sayının alt üst içinde old kontrol ediyor
     @staticmethod
-    def aralikta_mı(deger,alt,ust):
+    def aralikta_mi(deger,alt,ust):
         return alt <= deger <=ust
 
     # 135 dk yı 2 saat 15dk yapıyoruz
