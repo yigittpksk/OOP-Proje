@@ -17,7 +17,7 @@ class OlcumDurumHatasi(OlcumHatası):
 #ölçüm bulunamazsa veya aynı id tekrarlanırsa çalışır
 class OlcumKayitHatasi(OlcumHatası):
     pass        
-
+# uygunsuz cihazdan ölçüm olursa
 class EslesmemisCihazHatasi(OlcumHatası):
     pass 
 
@@ -32,7 +32,7 @@ class SaglikOlcumu(ABC):
     }
     olusturulan_sayisi=0
     _id_sayaci= 0
-
+    # aralıkları doğrulayarak başlatır 
     def __init__(self,
                 olcum_id,
                 cihaz_id,
@@ -89,7 +89,7 @@ class SaglikOlcumu(ABC):
     @kayit_zamani.setter
     def kayit_zamani(self, yeni_zaman):
         self._kayit_zamani= self.zaman_cozumle(yeni_zaman)
-
+    
     @property
     def durum(self):
         return self._durum
@@ -201,8 +201,8 @@ class SaglikOlcumu(ABC):
         bilgi= f"{tur} {self._olcum_id} cihaz: {self._cihaz_id} - {deger_metni} {self.birim} {zaman_metni} {self._durum}"
         return bilgi       
 
-    # JSON modeline çevirir özel sınıf nesnelerini dışarıya aktarmak vs. yapmak için önce 
-    # json modeline çeviriyoruz 
+    # JSON modeline çevirir özel sınıf nesnelerini dışarıya aktarmak vs. yapmak için önce json modeline çeviriyoruz
+
     def sozluge_cevir(self):
         if self._arsiv_zamani is not None:
             arsiv_metni = self._arsiv_zamani.isoformat()
@@ -312,8 +312,8 @@ class SaglikOlcumu(ABC):
         if not SaglikOlcumu.durum_gecerli_mi(durum):
             raise OlcumDogrulamaHatasi(f"geçersiz başlangıç durumu ")
         return durum
-    # özel(dunder) metotlar
-    # ölçüm metni verir
+    # özel(dunder) metotlar ölçüm metni verir
+    
     def __str__(self):
         return self.tanit()
 

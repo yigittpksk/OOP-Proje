@@ -5,16 +5,18 @@ from app.modules.module_2.base import(
     OlcumKayitHatasi,
     SaglikOlcumu,
 )
+# sağlık ölçümlerini listede saklayan sınıf
 class OlcumDeposu:
+
     def __init__(self):
         self._kayitlar= []
-
+     # id değerine göre ölçümü listede arar
     def kimlikle_bul(self,olcum_id):
         for olcum in self._kayitlar:
             if olcum.olcum_id == olcum_id:
                 return olcum
         return None
-
+    # yeni ölçümü depoya ekler
     def ekle(self, olcum):
         if not isinstance(olcum , SaglikOlcumu):
             raise OlcumDogrulamaHatasi("sadece SaglikOlcumu nesnesi eklenebilir")
@@ -23,7 +25,7 @@ class OlcumDeposu:
             raise OlcumKayitHatasi("bu ölçüm kimliği zaten kayıtlı")
         self._kayitlar.append(olcum)
         return olcum
-
+     # depodaki mevcut ölçüm kaydını günceller
     def guncelle(self, olcum):
         if not isinstance(olcum , SaglikOlcumu):
             raise OlcumDogrulamaHatasi("güncellenecek nesne SaglikOlcumu")
@@ -33,21 +35,23 @@ class OlcumDeposu:
         self._kayitlar.remove(eski_kayit)
         self._kayitlar.append(olcum)
         return olcum
-
+    
+    # id değerine sahip ölçümü siler
     def sil(self,olcum_id):
         olcum = self.kimlikle_bul(olcum_id)
         if olcum is None:
             raise OlcumKayitHatasi("silinecek ölçüm bulunamadı")
         self._kayitlar.remove(olcum)
         return olcum
-
+     # depodaki tüm ölçümleri zamana göre sıralar
     def tumunu_getir(self):
         sonuclar = []
         for olcum in self._kayitlar:
             sonuclar.append(olcum)
         sonuclar.sort()
         return sonuclar
-
+    
+    # seçilen cihaza ait ölçümleri filtreler
     def cihaza_gore_filtrele(self, cihaz_id):
         if not SaglikOlcumu.metin_gecerli_mi(cihaz_id):
             raise OlcumDogrulamaHatasi("cihaz kimliği boş olamaz")
@@ -58,7 +62,7 @@ class OlcumDeposu:
                 sonuclar.append(olcum)
         sonuclar.sort()
         return sonuclar
-
+# cihaza ve güne göre ölçümleri filtreler
     def cihaz_ve_gune_gore_filtrele(self, cihaz_id, hedef_gun):
         if isinstance(hedef_gun, datetime):
             hedef_gun = hedef_gun.date()
@@ -70,7 +74,7 @@ class OlcumDeposu:
             if olcum.kayit_gunu() == hedef_gun:
                 sonuclar.append(olcum)
         return sonuclar
-
+    # iki tarih arasındaki ölçümleri filtreler
     def tarih_araligina_gore_filtrele(self , baslangic, bitis):
         if not isinstance(baslangic, datetime) or not isinstance(bitis,datetime):
             raise OlcumDogrulamaHatasi("başlangıç ve bitiş datetime olmalı")
@@ -82,7 +86,7 @@ class OlcumDeposu:
                 sonuclar.append(olcum)
         sonuclar.sort()
         return sonuclar
-
+    # ölçümü duruma göre filtreler 
     def duruma_gore_filtrele(self, durum):
         if not SaglikOlcumu.durum_gecerli_mi(durum):
             raise OlcumDogrulamaHatasi("geçersiz ölçüm durumu")
@@ -92,7 +96,8 @@ class OlcumDeposu:
                 sonuclar.append(olcum)
         sonuclar.sort()
         return sonuclar
-
+   
+    # depodaki toplam kayıt sayısını verir
     def __len__(self):
         return len(self._kayitlar)
 

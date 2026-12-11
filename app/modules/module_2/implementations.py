@@ -25,7 +25,7 @@ def _metin_parcala(satir, deger_adi):
         ek_bilgi = parcalar[4]
 
     return parcalar[0], parcalar[1] , deger , parcalar[3] , ek_bilgi
-
+# günlük adım ölçümü alt sınıfı
 class AdimOlcumu(SaglikOlcumu):
     AZAMI_ADIM = 150000
     MIN_ADIM_CM = 30.0
@@ -37,15 +37,17 @@ class AdimOlcumu(SaglikOlcumu):
         self.adim_hedefi = adim_hedefi 
         self.adim_uzunlugu_cm = adim_uzunlugu_cm
         self.tempo =  tempo
-
+     
+     # ölçüm türünü adim olarak döndürür
     @property
     def olcum_turu(self):
         return "adim"
-
+     
+     # ölçüm birimini adım olarak döndürür
     @property
     def birim(self):
         return "adım"
-
+     # günlük adım hedefini döndürür
     @property
     def adim_hedefi(self):
         return self._adim_hedefi 
@@ -55,6 +57,7 @@ class AdimOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("adım hedefi pozitif tam sayı olmalıdır")
         self._adim_hedefi = yeni_hedef
 
+      # adım uzunluğunu cm olarak döndürür
     @property
     def adim_uzunlugu_cm(self):
         return self._adim_uzunlugu_cm
@@ -65,6 +68,7 @@ class AdimOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("adım uzunluğu 30-130 arasında olamlı")
         self._adim_uzunlugu_cm = sayisal
 
+    # dakikadaki adım temposunu döndürür
     @property
     def tempo(self):
         return self._tempo
@@ -73,7 +77,7 @@ class AdimOlcumu(SaglikOlcumu):
         if type(yeni_tempo) is not int or yeni_tempo <0 or yeni_tempo > self.MAX_TEMPO:
             raise OlcumDogrulamaHatasi("adım temposu 0-260 arasında olmalı")
         self._tempo = yeni_tempo
-
+    # sınır kontrolü yapar
     def kurallara_uygun_mu(self):
         if self.deger > self.AZAMI_ADIM:
             return False , "adım sayısı azami sınırı aşıyor "
@@ -82,7 +86,7 @@ class AdimOlcumu(SaglikOlcumu):
         if not self.deger.is_integer():
             return False, "adım sayısı tam sayı olmalıdır"
         return True , "adım ölçümü kurallara uygun"
-
+    # adım ölçümü için düzeyi ve skoru üretir
     def degerlendir(self):
         yuzde = self.hedef_yuzdesi()
 
@@ -110,20 +114,24 @@ class AdimOlcumu(SaglikOlcumu):
             "olagan_disi": olagan_disi,
 
         }
+    
+     #adım sayısından tahmini mesafeyi km olarak hesaplar
     def mesafe_km(self):
         toplam_cm = self.deger * self._adim_uzunlugu_cm 
         kilometre = toplam_cm / 100000.0
         return round(kilometre,2)
-
+       # adım ve tempoya göre tahmini kaloriyi hesaplar
     def kalori_tahmini(self):
         carpan = 1.0 + (self._tempo / 250.0) * 0.25
         kalori = self.deger * 0.04 * carpan 
         return round(kalori,1)
 
+    # günlük hedefine ulaşma yüzdesini hesaplar
     def hedef_yuzdesi(self):
         oran = (self.deger / self._adim_hedefi) * 100.0
         return round(oran,2)
-
+    
+    # adım ölçümlerini  sözlüğe çevirir
     def sozluge_cevir(self):
         veri = super().sozluge_cevir()
 
@@ -131,7 +139,8 @@ class AdimOlcumu(SaglikOlcumu):
         veri["adim_uzunlugu_cm"] = self._adim_uzunlugu_cm
         veri["tempo"] = self._tempo
         return veri 
-
+     
+     #  metinden adimölcumu nesnesi üretir
     @classmethod 
     def metinden(cls,satir):
         olcum_id , cihaz_id , deger , zaman , ek = _metin_parcala(satir,"adım değeri")
@@ -144,6 +153,7 @@ class AdimOlcumu(SaglikOlcumu):
             hedef = 10000
         return cls(olcum_id , cihaz_id , deger , zaman , adim_hedefi= hedef)
 
+     # sözlükten adımölçümü nesnesi oluşturur
     @classmethod
     def sozlukten(cls,veri):
         olcum = cls(
@@ -160,6 +170,7 @@ class AdimOlcumu(SaglikOlcumu):
         olcum._gecmis_durumu_yukle(veri)
         return olcum
 
+# kalp atım hızı ölçümlerinin alt sınıfı
 class NabizOlcumu(SaglikOlcumu):
     MIN_NABIZ = 30.0
     MAX_NABIZ = 220.0
@@ -172,14 +183,17 @@ class NabizOlcumu(SaglikOlcumu):
         self.aktivite_turu = aktivite_turu
         self.guven_skoru = guven_skoru
 
+      # ölçüm türünü nabiz olarak döndürür
     @property
     def olcum_turu(self):
         return "nabiz"
 
+    # ölçüm birimini atım/dk olarak döndürür
     @property
     def birim(self):
         return "atım/dk"
 
+    # dinlenme nabzını döndürür
     @property
     def dinlenme_nabzi(self):
         return self._dinlenme_nabzi
@@ -189,6 +203,7 @@ class NabizOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("dinlenme nabzı 35-120 arasında  olmalı")
         self._dinlenme_nabzi = deger
 
+     # aktivite türünü döndürür
     @property
     def aktivite_turu(self):
         return self._aktivite_turu
@@ -201,6 +216,7 @@ class NabizOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("geçersiz aktivite türü")
         self._aktivite_turu = temiz_tur
 
+   # sensörün güven skorunu döndürür 
     @property
     def guven_skoru(self):
         return self._guven_skoru
@@ -211,6 +227,7 @@ class NabizOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("güven skoru 0.0 - 1.0 arasında olamlı")
         self._guven_skoru = sayisal
 
+      # nabız değerini ve sensör güvenini kontrol eder
     def kurallara_uygun_mu(self):
         if not self.aralikta_mi(self.deger, self.MIN_NABIZ, self.MAX_NABIZ):
             return False, "Nabız değeri aralığın dışında "
@@ -247,7 +264,7 @@ class NabizOlcumu(SaglikOlcumu):
             "sinif": bolge,
             "olagan_disi": olagan_disi,
         }    
-
+# uyku süresi ve evresi ölçümlerini temsil eden alt sınıf
 class UykuOlcumu(SaglikOlcumu):
     UYKU_EVRELERI = ("hafif", "derin","rem", "uyanik")
     MIN_DAKIKA = 1.0
@@ -259,14 +276,15 @@ class UykuOlcumu(SaglikOlcumu):
         self.uyanma_sayisi = uyanma_sayisi
         self.verimlilik = verimlilik
 
+     # ölçüm türünü uyku olarak döndürür
     @property
     def olcum_turu(self):
         return "uyku"
-
+    # ölçüm birimini dk olarak döndürür
     @property
     def birim(self):
         return "dk"
-
+     # uyku evresini döndürür
     @property
     def uyku_evresi(self):
         return self._uyku_evresi
@@ -279,6 +297,7 @@ class UykuOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("geçersiz uyku evresi")
         self._uyku_evresi = temiz_evre
 
+    # uyanma sayısını döndürür
     @property
     def uyanma_sayisi(self):
         return self._uyanma_sayisi
@@ -288,6 +307,7 @@ class UykuOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("uyanma sayısı pozitif ve int olmalı")
         self._uyanma_sayisi = adet
 
+      # uyku verimliliğini döndürür
     @property
     def verimlilik(self):
         return self._verimlilik
@@ -298,11 +318,12 @@ class UykuOlcumu(SaglikOlcumu):
             raise OlcumDogrulamaHatasi("uyku verimliliği 0-100 arasında olmalı")
         self._verimlilik = sayisal
 
+     # uyku süresinin mın- max  aralığında olduğunu kontrol eder
     def kurallara_uygun_mu(self):
         if not self.aralikta_mi(self.deger, self.MIN_DAKIKA, self.MAX_DAKIKA):
             return False, "uyku süresi 1-1440 arasında olmalı"
         return True, "uyku ölçümü kurallara uygun"
-
+    # uyku kalite sınıfını ve skorunu hesaplar
     def degerlendir(self):
         skor = self._verimlilik - (self._uyanma_sayisi * 5.0)
         if skor< 0.0:
@@ -327,8 +348,9 @@ class UykuOlcumu(SaglikOlcumu):
             "sinif": kalite,
             "olagan_disi": olagan_disi,
         }
-
+# yüksek hassasiyetli ölçümlerde güven skorunu 0.80 yapıyor
 class YuksekHassasiyetMixin:
+    #  0.80 güven skoru kontrolü yapar
     def kurallara_uygun_mu(self):
         uygun , mesaj = super().kurallara_uygun_mu()
         if not uygun:
@@ -336,7 +358,7 @@ class YuksekHassasiyetMixin:
         if self.guven_skoru < 0.80:
             return False, "güven skoru en az 0.80 olmalı"
         return True, mesaj
-
+# mixinli  detaylı nabız ölçümü sınıfı
 class DetayliNabizOlcumu(YuksekHassasiyetMixin , NabizOlcumu):
     pass
 
@@ -347,11 +369,12 @@ class OlcumServisi:
         else:
             self._depo = OlcumDeposu()
         self._eslesmis_cihazlar = eslesmis_cihazlar
-
+    
+    # ölçüm deposunu döndürür
     @property
     def depo(self):
         return self._depo
-
+      # ölçümü cihaz kontrolü yaparak depoya kaydeder
     def olcum_kaydet(self, olcum):
         if not isinstance(olcum, SaglikOlcumu):
             raise OlcumDogrulamaHatasi("sadece SaglikOlcumu kaydedilebilir")
@@ -360,7 +383,7 @@ class OlcumServisi:
                 raise EslesmemisCihazHatasi("cihaz eşleşmiş değil")
         self._depo.ekle(olcum)
         return olcum
-
+    # ölçümü doğrular veya reddeder
     def olcumu_dogrula_veya_reddet(self, olcum_id):
         olcum = self._depo.kimlikle_bul(olcum_id)
         if olcum is None:
@@ -372,7 +395,8 @@ class OlcumServisi:
             olcum.reddet(gerekce)
         self._depo.guncelle(olcum)
         return {"olcum_id": olcum.olcum_id , "durum": olcum.durum, "gerekce": gerekce,}
-
+     
+     # listedeki ölçümleri  kaydedip doğrular
     def toplu_kaydet_ve_dogrula(self, olcumler):
         dogrulananlar = []
         reddedilenler = []
@@ -384,7 +408,7 @@ class OlcumServisi:
             else:
                 reddedilenler.append(sonuc)
         return {"dogrulananlar": dogrulananlar , "reddedilenler": reddedilenler,}
-
+     # id değerine göre ölçümü arşivler
     def olcum_arsivle(self, olcum_id):
         olcum = self._depo.kimlikle_bul(olcum_id)
         if olcum is None:
@@ -392,7 +416,7 @@ class OlcumServisi:
         olcum.arsivle()
         self._depo.guncelle(olcum)
         return olcum
-
+    # verilen tarihten eski doğrulanmış ve reddedilmiş kayıtları arşivler
     def eski_olcumleri_arsivle(self, kesim_zamani):
         if not isinstance(kesim_zamani , datetime):
             raise OlcumDogrulamaHatasi("kesim zamanı datetime olmalı")
@@ -405,7 +429,7 @@ class OlcumServisi:
                     self._depo.guncelle(olcum)
                     arsivlenenler.append(olcum.olcum_id)
         return arsivlenenler
-
+    #  günün  ölçümlerinden günlük özet üretir
     def gunluk_ozet(self, cihaz_id, hedef_tarih):
         kayitlar = self._depo.cihaz_ve_gune_gore_filtrele(cihaz_id, hedef_tarih)
         skorlar = []
@@ -426,6 +450,7 @@ class OlcumServisi:
             "genel_skor": genel_skor,
             "satirlar": satirlar,
         }
+    # cihazın olağan dışı olarak işaretlenen ölçümlerini bulur
     def olagan_disi_olcumler(self , cihaz_id):
         uyarilar = []
         kayitlar = self._depo.cihaza_gore_filtrele(cihaz_id)
@@ -440,7 +465,7 @@ class OlcumServisi:
                         "sinif": sonuc["sinif"],
                     })
         return uyarilar
-
+     # son 7 gündeki ölçümün ortalamasını hesaplar
     def haftalik_ortalama(self , cihaz_id , olcum_turu, bitis_tarihi):
         kayitlar = self._depo.cihaza_gore_filtrele(cihaz_id)
         degerler = []
@@ -455,7 +480,7 @@ class OlcumServisi:
         else:
             ortalama = 0.0
         return {"baslangic": "son 7 gun", "bitis": str(bitis_tarihi), "ortalama": ortalama,}
-
+    # başlangıç ve bitiş zamanı arasındaki ölçümleri listeler
     def tarih_araligi_listele(self , baslangic , bitis):
         return self._depo.tarih_araligina_gore_filtrele(baslangic , bitis)
 
@@ -465,7 +490,7 @@ class OlcumServisi:
         for olcum in kayitlar:
             dagilim[olcum.durum] += 1
         return dagilim
-
+     # sayı listesinin aritmetik ortalamasını hesaplar
     @staticmethod
     def ortalama_hesapla(degerler):
         if len(degerler) == 0:
