@@ -1,0 +1,6 @@
+Ekip Numarası ve Adı: 14 - Hayrulnisa-Yiğit
+GitHub Repo Bağlantısı: https://github.com/yigittpksk/OOP-Proje
+
+Ekip Üyeleri:
+1. Yiğit Topuksak - GitHub Kullanıcı Adı: yigittpksk
+2. Hayrulnisa Kandemir - GitHub Kullanıcı Adı: kandemirhayrulnisa
